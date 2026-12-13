@@ -19,6 +19,20 @@ dotnet run
 
 Open [Swagger on localhost](http://localhost:5055/swagger) once the API is running. The database is created locally. The README inside the ZIP includes a copyable PowerShell demo for registration, login, and task requests.
 
+## Try the API
+
+With the app running locally, follow this sequence in Swagger or use the PowerShell walkthrough in the ZIP:
+
+| Step | Request | What to look for |
+| --- | --- | --- |
+| Create a demo account and sign in | `POST /api/auth/register`, then `POST /api/auth/login` | A bearer token for the signed-in user |
+| Find a category | `GET /api/categories` | An available category ID for your first task |
+| Add and list a task | `POST /api/tasks`, then `GET /api/tasks` | The new task appears in your list |
+| Edit or complete it | `PUT /api/tasks/{id}` | Updated task details and completion state |
+| Try a second account | `GET /api/tasks/{id}` with the second account’s token | The request is denied; the first user’s task data is not returned |
+
+Use synthetic data; this is a local coursework demo, not a hosted service. The current build uses `PUT` for updates; it does not expose a `PATCH` endpoint.
+
 ## Five milestones
 
 | Stage | What changed | What to try |
@@ -56,4 +70,4 @@ cd TaskTracker
 git log --reverse --oneline
 ```
 
-The bundle records the imported baseline and subsequent review changes, not when the semester milestones were originally completed. See [the instructor’s examples](https://github.com/ArturCodeAcademy/BackendCourse) for the course reference.
+The bundle records the imported baseline and subsequent AI-assisted review changes, not when the semester milestones were originally completed. See [the instructor’s examples](https://github.com/ArturCodeAcademy/BackendCourse) for the course reference.
