@@ -1,0 +1,8 @@
+7c1fe85 Import the existing TaskTracker archive as a baseline
+16bd4f4 Keep existing JSON data when the early console milestones cannot read it
+4aab0da Handle the layered console repository errors and finish cleanly at end of input
+9d764f0 Add one Visual Studio solution with all five runnable projects
+ceb1abb Migrate the database console to portable SQLite and add a real EF migration
+e0159a6 Implement the layered final API with Identity, owner checks and EF migration
+7ac7108 Document the five milestones and add a reproducible defense check
+450fa62 Update audited dependencies and rerun every milestone check
