@@ -1,15 +1,14 @@
 # TaskTracker
 
-A personal task organizer built in five runnable stages, from a JSON-backed console app to an authenticated C# Web API. The final API lets each user manage their own tasks with categories, priorities, optional due dates, and completion status.
+A C# coursework project that grows from a JSON-backed console app into an authenticated ASP.NET Core API. Users organize their own tasks by category, priority, due date, and completion status.
 
-**C# · .NET 10 · ASP.NET Core · EF Core · SQLite**
+**.NET 10 · ASP.NET Core · EF Core · SQLite**
 
-[Get the source ZIP](TaskTracker-Review.zip) · [See the change log](CHANGES.txt) · [Get the Git history](tasktracker.bundle)
+[Download the Visual Studio projects](./TaskTracker-Review.zip?raw=true) · [See the change log](./CHANGES.txt) · [Download the Git bundle](./tasktracker.bundle?raw=true)
 
-## Quick start
+## Run the final API
 
-1. Download **TaskTracker-Review.zip** and select **Extract All** on Windows.
-2. In the extracted folder containing `TaskTracker.sln`, use the **.NET 10 SDK** to build and start the final API. If you prefer an IDE, open the solution in desktop Visual Studio with .NET 10 support.
+Install the .NET 10 SDK and extract the ZIP. Open a terminal in the folder containing `TaskTracker.sln`, or open the solution in desktop Visual Studio with .NET 10 support.
 
 ```powershell
 dotnet build TaskTracker.sln -m:1
@@ -17,52 +16,61 @@ cd Milestone05_WebAPI
 dotnet run
 ```
 
-Open [Swagger on localhost](http://localhost:5055/swagger) once the API is running. The database is created locally. The README inside the ZIP includes a copyable PowerShell demo for registration, login, and task requests.
+Open [Swagger on localhost](http://localhost:5055/swagger) to see the routes and request shapes. The app applies its EF Core migration on startup and creates a local SQLite database. SQL Server is not needed for this version.
 
 ## Try the API
 
-With the app running locally, follow this sequence in Swagger or use the PowerShell walkthrough in the ZIP:
+Swagger can show the routes and exercise registration and login. This build does **not** configure bearer-token entry in Swagger UI. Open a second PowerShell window for authenticated requests. This example creates a disposable account, looks up the Study category, creates a task, and retrieves it by ID:
 
-| Step | Request | What to look for |
-| --- | --- | --- |
-| Create a demo account and sign in | `POST /api/auth/register`, then `POST /api/auth/login` | A bearer token for the signed-in user |
-| Find a category | `GET /api/categories` | An available category ID for your first task |
-| Add and list a task | `POST /api/tasks`, then `GET /api/tasks` | The new task appears in your list |
-| Edit or complete it | `PUT /api/tasks/{id}` | Updated task details and completion state |
-| Try a second account | `GET /api/tasks/{id}` with the second account’s token | The request is denied; the first user’s task data is not returned |
+```powershell
+$base = 'http://localhost:5055'
+$user = @{ username = "demo-$(Get-Random)"; password = 'LocalDemo945!' } | ConvertTo-Json
+$null = Invoke-RestMethod "$base/api/auth/register" -Method Post -ContentType 'application/json' -Body $user
+$session = Invoke-RestMethod "$base/api/auth/login" -Method Post -ContentType 'application/json' -Body $user
+$headers = @{ Authorization = "Bearer $($session.accessToken)" }
 
-Use synthetic data; this is a local coursework demo, not a hosted service. The current build uses `PUT` for updates; it does not expose a `PATCH` endpoint.
+$study = Invoke-RestMethod "$base/api/categories" -Headers $headers |
+  Where-Object { $_.name -eq 'Study' }
+$body = @{
+  title = 'Review the database relationships'
+  categoryId = $study.id
+  priority = 'High'
+  completed = $false
+} | ConvertTo-Json
+
+$task = Invoke-RestMethod "$base/api/tasks" -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+Invoke-RestMethod "$base/api/tasks/$($task.id)" -Headers $headers
+```
+
+The README inside the ZIP has the full walkthrough for updating, deleting, testing invalid input, and checking that a second account cannot read another user's task. Use synthetic data; this is a local example, not a hosted API.
 
 ## Five milestones
 
+Each milestone is a separate project inside the ZIP. Run one by opening a terminal in its folder and using `dotnet run`. The milestones use separate local data stores.
+
 | Stage | What changed | What to try |
 | --- | --- | --- |
-| **01 · Basic Console** | A task menu stores titles in JSON. | Add and find a task, then restart to check persistence. |
-| **02 · OOP Console** | A task class adds stable IDs and manages completion. | Complete a task, then reopen the app. |
-| **03 · Layered Console** | The menu, service, and file storage are separated; users sign in to their own task list. | Create two accounts and compare their lists. |
-| **04 · Database** | EF Core migrations replace JSON with a relational SQLite database. | Inspect the user, category, and task relationships; try the included SQL queries. |
-| **05 · Web API** | Controllers and request validation replace the console; ASP.NET Core Identity handles sign-in. | Create a task, then check that a second user can’t access it. |
+| 01 · Basic Console | A console menu stores task titles in JSON. | Add and find a task, then restart to see it persist. |
+| 02 · OOP Console | A task class adds stable IDs and manages completion. | Complete a task, then reopen the app. |
+| 03 · Layered Console | The menu, service, and file storage are separated. Accounts get their own task lists. | Create two accounts and compare their lists. |
+| 04 · Database | EF Core migrations replace JSON with relational tables. | Inspect the user, category, and task relationships; run `queries.sql`. |
+| 05 · Web API | Controllers and request validation replace the menu. ASP.NET Core Identity handles sign-in. | Create a task and verify that another account cannot read it. |
 
-## How the API is organized
+## How a task is saved
 
-```text
-HTTP request → Controller → Task service → Repository → EF Core → SQLite
-```
+`POST /api/tasks` → `TasksController` → `TaskService` → `TaskRepository` → EF Core → SQLite
 
-The API takes the task owner from the signed-in account, not the request body. Each milestone runs independently and keeps its own local data. The course prefers SQL Server; this review build uses SQLite and does not claim SQL Server compatibility.
+The controller gets the owner ID from the authenticated account, not the request body. The service validates the title, priority, and category. The repository saves the task and filters reads by owner. A task has foreign keys to both its owner and its category. The API supports GET, POST, PUT, and DELETE.
 
-## What was verified
+## Verification
 
-- A clean .NET 10 solution build on Linux, with all five milestones exercised.
-- EF Core migrations and data persistence after restarting.
-- Registration, login, task creation and editing, and access denied for a second user.
-- Input validation and expected HTTP responses, including unauthorized, forbidden, and missing-task cases.
+A fresh .NET 10 build on Linux passed with zero warnings and errors. The runnable checks passed for all five milestones, including persistence, migrations, joins and aggregates, sign-in, ownership, CRUD, and expected status codes. Windows Visual Studio and SQL Server were not tested.
 
-To repeat the checks, run `python Checks/verify_project.py` from the extracted solution folder after building. The checks use disposable data. A Windows Visual Studio build was not tested.
+After building, run `python Checks/verify_project.py` from the extracted solution folder to repeat the checks with disposable data.
 
-## Review the Git history
+## Source and history
 
-The eight commits are in the downloadable Git bundle, not this repository’s **Commits** tab. After downloading `tasktracker.bundle`, run:
+The main branch holds the review documentation and downloads. The source projects are in the ZIP; their eight review commits are in the Git bundle, not this repository’s Commits tab.
 
 ```powershell
 git clone -b main ./tasktracker.bundle TaskTracker
@@ -70,4 +78,4 @@ cd TaskTracker
 git log --reverse --oneline
 ```
 
-The bundle records the imported baseline and subsequent AI-assisted review changes, not when the semester milestones were originally completed. See [the instructor’s examples](https://github.com/ArturCodeAcademy/BackendCourse) for the course reference.
+This coursework contains AI-assisted reconstruction and review revisions. The bundle records the imported baseline and those revisions; it does not establish when the original semester milestones were completed. The [instructor’s BackendCourse examples](https://github.com/ArturCodeAcademy/BackendCourse) were used as a reference.
